@@ -160,3 +160,9 @@ Maintained alongside [RK Edge Doctor](https://github.com/anguoyang/rk-edge-docto
 developers find it.
 
 Ecosystem list: [awesome-rockchip](https://github.com/anguoyang/awesome-rockchip) — a curated, actively maintained list of Rockchip boards, tools and projects.
+
+## Related projects
+
+- [rk-edge-doctor](https://github.com/anguoyang/rk-edge-doctor) — board, model and RTSP diagnostics for Rockchip hardware (the Doctor checks the board before you bench on it)
+- [rk-deploy](https://github.com/anguoyang/rk-deploy) — packaging and fleet deployment for RKNN apps
+- [awesome-rockchip](https://github.com/anguoyang/awesome-rockchip) — a curated list of Rockchip boards, tools and projects
