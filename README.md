@@ -6,18 +6,44 @@
 
 **Which model should you run on RK3588 — and how fast will it actually go?**
 
-rk-bench is a measured leaderboard of public RKNN models on Rockchip boards.
-Every number is produced on real hardware under one frozen protocol, by a
-zero-dependency tool you can re-run yourself: no copied vendor tables, no
-wall-clock timing, no guessed figures. Latency comes from the NPU runtime's
-own PERF_RUN hardware counters, and every model also gets a CPU-fallback
-verdict, so a "fast" model that secretly runs half its layers on the CPU
-cannot hide.
+rk-bench is a measured leaderboard of public models on edge NPUs —
+Rockchip RK3588 and Qualcomm QCS6490. Every number is produced on real
+hardware under one frozen protocol, by a zero-dependency tool you can
+re-run yourself: no copied vendor tables, no wall-clock timing, no guessed
+figures. Latency comes from the NPU runtime's own PERF_RUN hardware
+counters, and every model also gets a CPU-fallback verdict, so a "fast"
+model that secretly runs half its layers on the CPU cannot hide. Failed
+conversions are recorded in the tables, not quietly dropped.
 
 ```sh
 PYTHONPATH=src python3 -m rkbench run yolov8n.rknn --name YOLOv8n --task detect \
   --soc rk3588 --json report.json
 ```
+
+## GenAI leaderboard — RK3588 + QCS6490
+
+LLM/VLM numbers for two edge NPUs that vendors don't publish tok/s for.
+QCS6490 figures are derived from per-graph profiles on a real RB3 Gen 2
+(not a Genie end-to-end run — same method for every row, so rows are
+comparable). RK3588 figures are end-to-end on real hardware via RKLLM.
+
+| Model | Chip | Prefill (tok/s) | Decode (tok/s) | Status |
+| --- | --- | ---: | ---: | --- |
+| Qwen3-0.6B | QCS6490 | 1,555 | 24.6 | measured (w4a16, ctx 512) |
+| Llama 3.2 1B Instruct | QCS6490 | 1,024 | 16.4 | measured (w4a16, ctx 512) |
+| InternVL3.5-2B | QCS6490 | — | — | UNKNOWN — 6 of 9 graphs measured; an FP32 tensor in the vendor's pre-quantized asset blocks the rest |
+| Qwen3-0.6B | RK3588 | 281 | 15.59 | measured (RKLLM, independent re-measurement) |
+| Qwen2-VL-2B | RK3588 | — | — | FAILED — official rkllm-toolkit 1.3.1 dies at Optimizing 0/28 (`mrope_section`); no public record of this error exists |
+
+Model cards with full protocols:
+[Qwen3-0.6B · QCS6490](https://huggingface.co/anguoyang/qwen3-0.6b-qcs6490) ·
+[Llama 3.2 1B · QCS6490](https://huggingface.co/anguoyang/llama-3.2-1b-qcs6490) ·
+[InternVL3.5-2B · QCS6490](https://huggingface.co/anguoyang/internvl3.5-2b-qcs6490) ·
+[Qwen3-0.6B · RK3588](https://huggingface.co/anguoyang/qwen3-0.6b-rkllm-rk3588)
+
+Full QCS6490 dataset (30+ models, all tasks):
+[qcs-bench](https://github.com/anguoyang/qcs-bench) ·
+Index of every card: [qcs-model-zoo](https://github.com/anguoyang/qcs-model-zoo)
 
 ## Leaderboard — RK3588
 

@@ -2,15 +2,42 @@
 
 **在 RK3588 上到底该选哪个模型？实际能跑多快？**
 
-rk-bench 是公开 RKNN 模型在 Rockchip 板卡上的实测跑分榜。所有数字都在真机上
+rk-bench 是公开模型在边缘 NPU（Rockchip RK3588 与 Qualcomm QCS6490）上的实测跑分榜。所有数字都在真机上
 按同一套冻结协议测出，工具零依赖、可自行复跑：不抄厂商表格、不用墙钟计时、
 不猜数。延迟取自 NPU 运行时自身的 PERF_RUN 硬件计数；每个模型同时给出
 CPU 回退判定——「跑得快」但一半算子偷偷在 CPU 上跑的模型，在这里藏不住。
+转换失败的条目也照实记进表里，不悄悄删掉。
 
 ```sh
 PYTHONPATH=src python3 -m rkbench run yolov8n.rknn --name YOLOv8n --task detect \
   --soc rk3588 --json report.json
 ```
+
+## GenAI 跑分榜 — RK3588 + QCS6490
+
+两块厂商不公布 tok/s 的边缘 NPU 上的 LLM/VLM 实测。QCS6490 数字源自
+RB3 Gen 2 真机的逐图 profile（非 Genie 端到端，各行同法、行间可比）；
+RK3588 数字为 RKLLM 真机端到端实测。
+
+| 模型 | 芯片 | Prefill (tok/s) | Decode (tok/s) | 状态 |
+| --- | --- | ---: | ---: | --- |
+| Qwen3-0.6B | QCS6490 | 1,555 | 24.6 | 已测（w4a16，ctx 512） |
+| Llama 3.2 1B Instruct | QCS6490 | 1,024 | 16.4 | 已测（w4a16，ctx 512） |
+| InternVL3.5-2B | QCS6490 | — | — | UNKNOWN——9 图测了 6 图，其余被厂商预量化资产里的 FP32 张量卡住 |
+| Qwen3-0.6B | RK3588 | 281 | 15.59 | 已测（RKLLM，独立复测） |
+| Qwen2-VL-2B | RK3588 | — | — | 失败——官方 rkllm-toolkit 1.3.1 在 Optimizing 0/28 死于 `mrope_section`，该报错全网无公开记录 |
+
+完整协议的模型卡：
+[Qwen3-0.6B · QCS6490](https://huggingface.co/anguoyang/qwen3-0.6b-qcs6490) ·
+[Llama 3.2 1B · QCS6490](https://huggingface.co/anguoyang/llama-3.2-1b-qcs6490) ·
+[InternVL3.5-2B · QCS6490](https://huggingface.co/anguoyang/internvl3.5-2b-qcs6490) ·
+[Qwen3-0.6B · RK3588](https://huggingface.co/anguoyang/qwen3-0.6b-rkllm-rk3588)
+
+QCS6490 全量数据（30+ 模型、全任务）：
+
+[qcs-bench](https://github.com/anguoyang/qcs-bench)
+
+全部模型卡索引：[qcs-model-zoo](https://github.com/anguoyang/qcs-model-zoo)
 
 ## 跑分榜 — RK3588
 
