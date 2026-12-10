@@ -149,6 +149,10 @@ JSON attached. Entries are only merged into a board table when SoC, runtime
 and driver match that table — other boards get their own table instead of a
 mixed one. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Evaluation requests
+
+Need a model measured on RK3588 or QCS6490 for your own product, or help reproducing a number published here? Evaluation requests: https://forwarddeployedge.com/solutions/evaluation/ (handled by MicroMotion Labs, https://github.com/micromotion-labs)
+
 ## What this is not
 
 No accuracy/mAP evaluation (consult the model's own paper or the official
