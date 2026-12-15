@@ -35,6 +35,22 @@ Every merged entry carries `status` and a `provenance` block
 Only public models are accepted (official model-zoo models or public
 conversions of public ONNX models). Please name the source.
 
+### Two datasets: formal leaderboard vs quick measurements
+
+`data/leaderboard.json` only accepts reports measured under the frozen
+protocol (warmup 10 + 50 runs, 3 sessions, PERF_RUN), with the board
+environment fully recorded. `rkbench add` validates this strictly and
+fails closed — a report that misses any of it is rejected before
+anything is written, and a row can only be replaced by a re-measurement
+of the same model file, input shape, OS/kernel and core assignment.
+
+Measurements taken under any other protocol (for example rk-edge-doctor's
+3 + 20 single-session quick protocol) go to `data/quick-leaderboard.json`
+via `rkbench add-quick`. That file is deduplicated by the raw report's
+SHA-256, never replaces rows, and is never rendered into the leaderboard
+tables. A quick number is promoted to the formal leaderboard only by
+re-measuring the model under the frozen protocol.
+
 ## 2. Add a board
 
 Boards get their own table in `data/` (e.g. `leaderboard-rk3576.json`).

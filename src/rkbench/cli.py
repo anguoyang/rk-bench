@@ -1,4 +1,4 @@
-"""rkbench command line: run / add / table."""
+"""rkbench command line: run / add / add-quick / table."""
 
 import argparse
 import json
@@ -10,8 +10,10 @@ from .bench import (PROTOCOL, aggregate_reports, benchmark_model,
                     measure_rss_delta, prime, prime_child, rss_probe_child,
                     spawn_child)
 from .rknn_runtime import CORE_MASK_VALUES
-from .leaderboard import (LeaderboardError, TABLE_HEADERS_ZH, add_entry, empty_leaderboard,
-                          entry_from_report, load_leaderboard,
+from .leaderboard import (LeaderboardError, TABLE_HEADERS_ZH, add_entry,
+                          add_quick_entry, empty_leaderboard,
+                          empty_quick_leaderboard, entry_from_report,
+                          is_quick_dataset, load_leaderboard,
                           render_leaderboard_md, save_leaderboard,
                           update_readme)
 
@@ -68,6 +70,25 @@ def main(argv=None) -> int:
                        help="link to the submission (issue/PR) this report "
                             "came from, stored in the entry's provenance")
 
+    quick_p = sub.add_parser(
+        "add-quick",
+        help="add a bench report to a quick dataset (non-frozen protocol "
+             "measurements, deduplicated by report SHA-256)")
+    quick_p.add_argument("report")
+    quick_p.add_argument("--into", required=True,
+                         help="quick-leaderboard.json path")
+    quick_p.add_argument("--origin", default="first_party",
+                         choices=["first_party", "third_party"],
+                         help="who measured this report (default: "
+                              "first_party; use third_party for externally "
+                              "submitted reports)")
+    quick_p.add_argument("--submitter", default="",
+                         help="name/handle of an external submitter")
+    quick_p.add_argument("--evidence-url", default="",
+                         help="link to the submission (issue/PR) this "
+                              "report came from, stored in the entry's "
+                              "provenance")
+
     table_p = sub.add_parser("table", help="render tables from a leaderboard")
     table_p.add_argument("--from", dest="source", required=True)
     table_p.add_argument("--out", default="", help="write docs/LEADERBOARD.md here")
@@ -101,6 +122,8 @@ def main(argv=None) -> int:
         return _cmd_run(args)
     if args.command == "add":
         return _cmd_add(args)
+    if args.command == "add-quick":
+        return _cmd_add_quick(args)
     if args.command == "table":
         return _cmd_table(args)
     if args.command == "_rss_probe":
@@ -206,26 +229,37 @@ def _run_sessions(path, meta, args, rss_delta):
     return aggregate_reports(reports, rss_delta_mb=rss_delta)
 
 
-def _cmd_add(args) -> int:
+def _entry_from_report_file(args):
+    """Load a schema-1 bench report file and build its leaderboard entry.
+
+    Returns (entry, exit_code): entry is None when the report could not
+    be used, with the reason already printed and exit_code set.
+    """
     report_path = Path(args.report)
     if not report_path.is_file():
         print("rkbench: report not found: %s" % report_path, file=sys.stderr)
-        return 2
+        return None, 2
     try:
         report = json.loads(report_path.read_text(encoding="utf-8"))
     except ValueError as error:
         print("rkbench: invalid report JSON: %s" % error, file=sys.stderr)
-        return 2
+        return None, 2
     if report.get("kind") != "bench" or report.get("schema") != 1:
         print("rkbench: %s is not a schema-1 rkbench report" % report_path,
               file=sys.stderr)
-        return 2
+        return None, 2
     import hashlib
     provenance = {"origin": args.origin, "submitter": args.submitter,
                   "evidence_url": args.evidence_url,
                   "report_sha256": hashlib.sha256(
                       report_path.read_bytes()).hexdigest()}
-    entry = entry_from_report(report, provenance=provenance)
+    return entry_from_report(report, provenance=provenance), 0
+
+
+def _cmd_add(args) -> int:
+    entry, code = _entry_from_report_file(args)
+    if entry is None:
+        return code
     into = Path(args.into)
     try:
         if into.is_file():
@@ -238,6 +272,39 @@ def _cmd_add(args) -> int:
         return 1
     save_leaderboard(into, data)
     print("Added %s (%s, %s) to %s — %d entries"
+          % (entry["model"], entry["task"], entry["verdict"], into,
+             len(data["entries"])))
+    return 0
+
+
+def _cmd_add_quick(args) -> int:
+    entry, code = _entry_from_report_file(args)
+    if entry is None:
+        return code
+    into = Path(args.into)
+    try:
+        if into.is_file():
+            data = load_leaderboard(into)
+            if not is_quick_dataset(data):
+                print("rkbench: %s is not a quick dataset "
+                      "(dataset_kind='quick'); refusing to add quick "
+                      "entries to it — the formal leaderboard only takes "
+                      "frozen-protocol reports via rkbench add" % into,
+                      file=sys.stderr)
+                return 1
+        else:
+            data = empty_quick_leaderboard(entry["board"])
+        before = len(data.get("entries", []))
+        add_quick_entry(data, entry)
+    except LeaderboardError as error:
+        print("rkbench: %s" % error, file=sys.stderr)
+        return 1
+    if len(data["entries"]) == before:
+        print("Already in %s (report SHA-256 %s); nothing added"
+              % (into, entry["provenance"]["report_sha256"]))
+        return 0
+    save_leaderboard(into, data)
+    print("Added %s (%s, %s) to quick dataset %s — %d entries"
           % (entry["model"], entry["task"], entry["verdict"], into,
              len(data["entries"])))
     return 0
@@ -260,9 +327,9 @@ def _cmd_table(args) -> int:
         if args.readme_zh:
             update_readme(Path(args.readme_zh), data, TABLE_HEADERS_ZH)
             print("Updated %s" % args.readme_zh)
+        if not args.out and not args.readme and not args.readme_zh:
+            print(render_leaderboard_md(data))
     except LeaderboardError as error:
         print("rkbench: %s" % error, file=sys.stderr)
         return 1
-    if not args.out and not args.readme and not args.readme_zh:
-        print(render_leaderboard_md(data))
     return 0

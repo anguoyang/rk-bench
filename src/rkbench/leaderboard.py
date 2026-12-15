@@ -8,6 +8,19 @@ the leaderboard belongs to, so a table never mixes incomparable
 measurements. Schema 2 adds per-entry status/provenance/thresholds so a
 published row can be traced back to who measured it and from what report;
 the rendered tables are unchanged.
+
+Two datasets are kept strictly apart (hub verdict C+,
+CLAUDE-20261215-OSS-02):
+
+- the formal leaderboard above only accepts measurements taken under the
+  one frozen protocol (bench.PROTOCOL). Its write path validates a new
+  entry strictly and fails closed BEFORE any mutation: a missing field
+  never counts as a match.
+- quick diagnostic measurements (e.g. rk-edge-doctor's 3+20 single-
+  session protocol) live in data/quick-leaderboard.json, a schema-2 file
+  marked dataset_kind="quick", deduplicated by raw-report SHA-256. The
+  formal write/render paths refuse quick data outright, and the quick
+  path refuses formal data.
 """
 
 import json
@@ -15,11 +28,13 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .bench import THRESHOLDS, input_shape_of, normalize_soc_model
+from .bench import PROTOCOL, THRESHOLDS, input_shape_of, normalize_soc_model
 
 ENV_KEYS = ("soc", "runtime", "driver")
+BOARD_IDENTITY_KEYS = ("os", "kernel")
 PROTOCOL_KEYS = ("sessions", "timer")
 SUPPORTED_SCHEMAS = (1, 2)
+DATASET_KIND_QUICK = "quick"
 
 
 class LeaderboardError(Exception):
@@ -33,6 +48,25 @@ def empty_leaderboard(board: dict) -> dict:
                       ("soc", "board_label", "os", "kernel", "soc_model",
                        "driver", "runtime")},
             "entries": []}
+
+
+def empty_quick_leaderboard(board: dict) -> dict:
+    data = empty_leaderboard(board)
+    data["dataset_kind"] = DATASET_KIND_QUICK
+    return data
+
+
+def is_quick_dataset(data: dict) -> bool:
+    return data.get("dataset_kind") == DATASET_KIND_QUICK
+
+
+def _reject_quick_dataset(data: dict, action: str) -> None:
+    if is_quick_dataset(data):
+        raise LeaderboardError(
+            "refusing to %s a quick dataset (dataset_kind='quick'): quick "
+            "diagnostic measurements never enter the formal leaderboard "
+            "or its rendered tables; use the quick dataset file and "
+            "rkbench add-quick instead" % action)
 
 
 def entry_from_report(report: dict, provenance: dict = None) -> dict:
@@ -100,6 +134,10 @@ def check_protocol_compatible(entries: list, entry: dict) -> None:
     mismatch on sessions/timer must be visible at add time instead of
     quietly mixing incomparable rows. The baseline is the first existing
     row that is not the row being replaced.
+
+    Kept for compatibility with callers that pre-screen reports; the
+    formal write path no longer relies on it — add_entry validates
+    strictly via validate_new_entry and rejects mismatches outright.
     """
     def identity(e):
         return (e.get("model"), e.get("variant", ""), e.get("precision", ""))
@@ -124,21 +162,151 @@ def check_protocol_compatible(entries: list, entry: dict) -> None:
                   file=sys.stderr)
 
 
+def _row_identity(entry: dict):
+    return (entry.get("model"), entry.get("variant", ""),
+            entry.get("precision", ""))
+
+
+def validate_new_entry(data: dict, entry: dict) -> None:
+    """Fail-closed validation for the formal leaderboard write path.
+
+    Runs BEFORE any mutation and raises LeaderboardError on the first
+    problem; a missing field never counts as a match. Three layers:
+
+    1. Environment: the entry must carry soc/runtime/driver and they must
+       equal the board table's; os/kernel must match the table as well.
+    2. Protocol: the entry must have been measured under the frozen
+       protocol (bench.PROTOCOL) — every structured field compared
+       against the frozen constant, plus a recorded core_mask. (The
+       protocol dict has no structured zero-input field; zero inputs are
+       guaranteed by construction in bench.benchmark_model, which feeds
+       make_zero_inputs output only. Nothing here guesses from prose.)
+    3. Replacement identity: a row with the same model+variant+precision
+       may only be replaced by a re-measurement of the same thing — same
+       model file SHA-256, input shape, os/kernel and core mask. Any
+       difference is rejected instead of silently overwriting the row.
+    """
+    _reject_quick_dataset(data, "add an entry to")
+    board_env = data.get("board") or {}
+    entry_board = entry.get("board") or {}
+    for key in ENV_KEYS:
+        actual = entry_board.get(key)
+        if not actual:
+            raise LeaderboardError(
+                "entry is missing board %s: the formal leaderboard only "
+                "accepts reports with a fully recorded environment; "
+                "unverifiable measurements belong in the quick dataset"
+                % key)
+        expected = board_env.get(key)
+        if expected and expected != actual:
+            raise LeaderboardError(
+                "environment mismatch on %s: leaderboard is %r but the "
+                "report was measured with %r; start a separate board table "
+                "instead of mixing environments" % (key, expected, actual))
+    for key in BOARD_IDENTITY_KEYS:
+        expected = board_env.get(key)
+        if expected and entry_board.get(key) != expected:
+            raise LeaderboardError(
+                "environment mismatch on %s: leaderboard is %r but the "
+                "report was measured with %r; start a separate board table "
+                "instead of mixing environments"
+                % (key, expected, entry_board.get(key)))
+    protocol = entry.get("protocol")
+    if not isinstance(protocol, dict) or not protocol:
+        raise LeaderboardError(
+            "entry carries no protocol record: the formal leaderboard "
+            "only accepts measurements under the frozen protocol "
+            "(warmup %d, %d runs, %d sessions, %s); quick measurements "
+            "belong in the quick dataset"
+            % (PROTOCOL["warmup"], PROTOCOL["runs"], PROTOCOL["sessions"],
+               PROTOCOL["timer"]))
+    for key, expected in PROTOCOL.items():
+        actual = protocol.get(key)
+        if actual != expected:
+            raise LeaderboardError(
+                "protocol mismatch on %s: the frozen protocol requires "
+                "%r but this report used %r; the formal leaderboard only "
+                "accepts frozen-protocol measurements — quick "
+                "measurements belong in the quick dataset"
+                % (key, expected, actual))
+    if not protocol.get("core_mask"):
+        raise LeaderboardError(
+            "protocol record is missing core_mask: the formal "
+            "leaderboard only accepts reports that record their NPU "
+            "core assignment; quick measurements belong in the quick "
+            "dataset")
+    for existing in data.get("entries", []):
+        if _row_identity(existing) != _row_identity(entry):
+            continue
+        comparisons = (
+            ("model file sha256",
+             (existing.get("file") or {}).get("sha256"),
+             (entry.get("file") or {}).get("sha256")),
+            ("input_shape", existing.get("input_shape"),
+             entry.get("input_shape")),
+            ("os", (existing.get("board") or {}).get("os"),
+             entry_board.get("os")),
+            ("kernel", (existing.get("board") or {}).get("kernel"),
+             entry_board.get("kernel")),
+            ("core_mask", (existing.get("protocol") or {}).get("core_mask"),
+             protocol.get("core_mask")),
+        )
+        for label, old, new in comparisons:
+            if old is not None and new != old:
+                raise LeaderboardError(
+                    "refusing to replace the %s %s row: %s differs "
+                    "(existing %r, new %r); a different model file, "
+                    "input, OS/kernel or core assignment is a different "
+                    "measurement, not a re-measurement of this row"
+                    % (entry.get("model"), entry.get("precision", ""),
+                       label, old, new))
+
+
 def add_entry(data: dict, entry: dict) -> dict:
     """Insert or replace the entry for the same model+variant+precision.
 
     Precision is part of a row's identity: an INT8 twin must sit next to
-    its FP row, never replace it.
+    its FP row, never replace it. The entry is validated strictly
+    (validate_new_entry) before anything is mutated, so a rejected add
+    leaves the dataset untouched.
     """
-    check_env_compatible(data.get("board") or {}, entry)
+    validate_new_entry(data, entry)
     entries = data.setdefault("entries", [])
-    check_protocol_compatible(entries, entry)
     for i, existing in enumerate(entries):
-        if (existing["model"] == entry["model"]
-                and existing.get("variant", "") == entry.get("variant", "")
-                and existing.get("precision", "") == entry.get("precision", "")):
+        if _row_identity(existing) == _row_identity(entry):
             entries[i] = entry
             data["generated_at"] = datetime.now(timezone.utc).isoformat()
+            return data
+    entries.append(entry)
+    data["generated_at"] = datetime.now(timezone.utc).isoformat()
+    return data
+
+
+def add_quick_entry(data: dict, entry: dict) -> dict:
+    """Append an entry to a quick dataset, deduplicated by report hash.
+
+    Identity in the quick dataset is the raw report itself: an entry
+    whose provenance.report_sha256 is already present is a no-op (the
+    dataset is returned unchanged, generated_at included), and entries
+    are never replaced — a different report hash, environment or
+    protocol simply becomes another row. Provenance is stored exactly
+    as supplied; nothing is relabelled first_party here.
+    """
+    if not is_quick_dataset(data):
+        raise LeaderboardError(
+            "add_quick_entry requires a quick dataset "
+            "(dataset_kind='quick'); refusing to write quick entries "
+            "into the formal leaderboard")
+    report_sha256 = (entry.get("provenance") or {}).get("report_sha256")
+    if not report_sha256:
+        raise LeaderboardError(
+            "quick entries must carry provenance.report_sha256 (the "
+            "SHA-256 of the raw report file): without it the entry "
+            "cannot be deduplicated or traced to its report")
+    entries = data.setdefault("entries", [])
+    for existing in entries:
+        if (existing.get("provenance") or {}).get(
+                "report_sha256") == report_sha256:
             return data
     entries.append(entry)
     data["generated_at"] = datetime.now(timezone.utc).isoformat()
@@ -187,6 +355,7 @@ TABLE_HEADERS_ZH = ("模型", "任务", "输入", "精度", "p50 (ms)",
 
 
 def render_table(data: dict, headers=TABLE_HEADERS_EN) -> str:
+    _reject_quick_dataset(data, "render")
     board = data.get("board") or {}
     lines = [
         "| " + " | ".join(headers) + " |",

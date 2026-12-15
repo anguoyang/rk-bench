@@ -8,10 +8,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from rkbench.bench import aggregate_reports, benchmark_model  # noqa: E402
+from rkbench.bench import PROTOCOL, aggregate_reports, benchmark_model  # noqa: E402
 from rkbench.cli import main  # noqa: E402
 from rkbench.leaderboard import (LeaderboardError, add_entry,  # noqa: E402
-                                 TABLE_HEADERS_ZH,
+                                 TABLE_HEADERS_ZH, check_protocol_compatible,
                                  empty_leaderboard, entry_from_report,
                                  load_leaderboard, render_table,
                                  update_readme)
@@ -170,7 +170,8 @@ def sample_report(**board_override):
                   "precision": "FP", "source": {"name": "zoo", "url": ""},
                   "file": "yolov8n.rknn", "size_bytes": 6400000,
                   "sha256": "a" * 64},
-        "board": board, "protocol": {"warmup": 10, "runs": 50},
+        "board": board,
+        "protocol": dict(PROTOCOL, core_mask="default"),
         "inputs": [{"name": "images", "dims": [1, 3, 640, 640],
                     "type": "FLOAT16", "fmt": "NCHW"}],
         "latency_ms": {"p50": 41.0, "p95": 42.0, "mean": 41.2,
@@ -374,32 +375,39 @@ class Schema2Tests(unittest.TestCase):
             self.assertEqual(prov["report_sha256"], hashlib.sha256(
                 report.read_bytes()).hexdigest())
 
-    def test_protocol_mismatch_warns_but_still_adds(self):
+    def test_protocol_mismatch_rejected_by_add(self):
+        # Since the C+ dataset-isolation change the formal write path
+        # fails closed: a non-frozen protocol is rejected outright, not
+        # warned about and added. The warning helper remains available
+        # for pre-screening and still speaks when called directly.
         import contextlib
         import io
         base = sample_report()
-        base["protocol"] = {"warmup": 10, "runs": 50, "sessions": 3,
-                            "timer": "PERF_RUN"}
         data = empty_leaderboard(base["board"])
         add_entry(data, entry_from_report(base))
         other = sample_report()
         other["model"]["display_name"] = "OtherNet"
-        other["protocol"] = {"warmup": 10, "runs": 50, "sessions": 1,
-                             "timer": "PERF_RUN"}
+        other["protocol"] = dict(PROTOCOL, core_mask="default",
+                                 sessions=1)
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
-            add_entry(data, entry_from_report(other))
-        self.assertEqual(len(data["entries"]), 2)
+            with self.assertRaises(LeaderboardError):
+                add_entry(data, entry_from_report(other))
+        self.assertEqual(len(data["entries"]), 1)
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            check_protocol_compatible(data["entries"],
+                                      entry_from_report(other))
         self.assertIn("protocol mismatch", err.getvalue())
         self.assertIn("sessions", err.getvalue())
-        # A matching protocol stays silent.
+        # A matching protocol stays silent and is accepted.
         third = sample_report()
         third["model"]["display_name"] = "ThirdNet"
-        third["protocol"] = dict(base["protocol"])
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
             add_entry(data, entry_from_report(third))
         self.assertEqual(err.getvalue(), "")
+        self.assertEqual(len(data["entries"]), 2)
 
 
 class CliTests(unittest.TestCase):
@@ -460,12 +468,30 @@ class CliTests(unittest.TestCase):
                 payload = json.loads(report.read_text(encoding="utf-8"))
                 self.assertEqual(payload["verdict"], "UNKNOWN")
                 self.assertEqual(payload["protocol"]["sessions"], 2)
+                # A non-frozen, runtime-less report no longer enters the
+                # formal leaderboard (fail closed, nothing is written);
+                # it belongs in the quick dataset.
                 board = tmp / "leaderboard.json"
-                self.assertEqual(main(["add", str(report), "--into", str(board)]), 0)
+                self.assertEqual(main(["add", str(report), "--into",
+                                       str(board)]), 1)
+                self.assertFalse(board.exists())
+                quick = tmp / "quick-leaderboard.json"
+                self.assertEqual(main(["add-quick", str(report), "--into",
+                                       str(quick)]), 0)
+                quick_data = json.loads(quick.read_text(encoding="utf-8"))
+                self.assertEqual(quick_data["dataset_kind"], "quick")
+                self.assertEqual(len(quick_data["entries"]), 1)
+                # A frozen-protocol report still round-trips through
+                # add + table as before.
+                frozen = tmp / "frozen.json"
+                frozen.write_text(json.dumps(sample_report()),
+                                  encoding="utf-8")
+                self.assertEqual(main(["add", str(frozen), "--into",
+                                       str(board)]), 0)
                 out = tmp / "LEADERBOARD.md"
                 self.assertEqual(main(["table", "--from", str(board),
                                        "--out", str(out)]), 0)
-                self.assertIn("UNKNOWN", out.read_text(encoding="utf-8"))
+                self.assertIn("YOLOv8n", out.read_text(encoding="utf-8"))
         finally:
             if old is None:
                 os.environ.pop("RKBENCH_RKNNRT", None)
