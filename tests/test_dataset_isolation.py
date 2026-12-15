@@ -209,6 +209,43 @@ class FormalWriteValidationTests(unittest.TestCase):
         self.assertEqual(len(data["entries"]), 1)
         self.assertEqual(data["entries"][0]["latency_ms"]["p50"], 39.5)
 
+    def test_missing_file_sha256_rejected(self):
+        data = formal_data()
+        entry = frozen_entry()
+        entry["file"]["sha256"] = ""
+        with self.assertRaises(LeaderboardError):
+            add_entry(data, entry)
+        self.assertEqual(data["entries"], [])
+
+    def test_missing_file_size_everywhere_rejected(self):
+        data = formal_data()
+        entry = frozen_entry()
+        entry["file"]["size_bytes"] = None
+        self.assertNotIn("file_size_bytes", entry["memory"])
+        with self.assertRaises(LeaderboardError):
+            add_entry(data, entry)
+        self.assertEqual(data["entries"], [])
+
+    def test_zero_file_size_everywhere_rejected(self):
+        data = formal_data()
+        entry = frozen_entry()
+        entry["file"]["size_bytes"] = 0
+        entry["memory"]["file_size_bytes"] = 0
+        with self.assertRaises(LeaderboardError):
+            add_entry(data, entry)
+        self.assertEqual(data["entries"], [])
+
+    def test_memory_only_file_size_accepted(self):
+        # B-case: a schema-1 style entry whose size lives only in the
+        # memory copy stays writable (render_table falls back to it;
+        # the render side is locked by test_rkbench's fallback test).
+        data = formal_data()
+        entry = frozen_entry()
+        entry["file"]["size_bytes"] = None
+        entry["memory"]["file_size_bytes"] = 6400000
+        add_entry(data, entry)
+        self.assertEqual(len(data["entries"]), 1)
+
     def test_add_entry_into_quick_dataset_rejected(self):
         quick = empty_quick_leaderboard(dict(BOARD))
         with self.assertRaises(LeaderboardError):
@@ -260,6 +297,31 @@ class QuickDatasetTests(unittest.TestCase):
         entry["provenance"]["report_sha256"] = ""
         with self.assertRaises(LeaderboardError):
             add_quick_entry(data, entry)
+
+    def test_quick_entry_missing_file_sha256_rejected(self):
+        data = empty_quick_leaderboard(dict(BOARD))
+        entry = doctor_entry()
+        entry["file"]["sha256"] = ""
+        with self.assertRaises(LeaderboardError):
+            add_quick_entry(data, entry)
+        self.assertEqual(data["entries"], [])
+
+    def test_quick_entry_missing_file_size_rejected(self):
+        data = empty_quick_leaderboard(dict(BOARD))
+        entry = doctor_entry()
+        entry["file"]["size_bytes"] = None
+        self.assertNotIn("file_size_bytes", entry["memory"])
+        with self.assertRaises(LeaderboardError):
+            add_quick_entry(data, entry)
+        self.assertEqual(data["entries"], [])
+
+    def test_quick_entry_memory_only_file_size_accepted(self):
+        data = empty_quick_leaderboard(dict(BOARD))
+        entry = doctor_entry()
+        entry["file"]["size_bytes"] = None
+        entry["memory"]["file_size_bytes"] = 6400000
+        add_quick_entry(data, entry)
+        self.assertEqual(len(data["entries"]), 1)
 
     def test_add_quick_entry_into_formal_dataset_rejected(self):
         with self.assertRaises(LeaderboardError):

@@ -167,12 +167,49 @@ def _row_identity(entry: dict):
             entry.get("precision", ""))
 
 
+def _positive_size(value) -> bool:
+    return (isinstance(value, (int, float))
+            and not isinstance(value, bool) and value > 0)
+
+
+def _validate_entry_file(entry: dict) -> None:
+    """The entry must identify its model file and record its size.
+
+    Shared by both write paths (formal validate_new_entry and
+    add_quick_entry), so the rule cannot drift between them:
+
+    - file.sha256 must be non-empty — an entry that cannot name the
+      exact model file it measured is unverifiable.
+    - A positive size must be recorded in file.size_bytes OR in the
+      schema-1 memory.file_size_bytes copy (render_table falls back to
+      the memory copy for legacy entries, so either place counts);
+      an entry with no positive size in either place is rejected.
+    """
+    file_block = entry.get("file") or {}
+    if not file_block.get("sha256"):
+        raise LeaderboardError(
+            "entry is missing file.sha256: the model file hash must be "
+            "recorded so the measurement can be traced to the exact "
+            "file that was measured")
+    size = file_block.get("size_bytes")
+    legacy_size = (entry.get("memory") or {}).get("file_size_bytes")
+    if not _positive_size(size) and not _positive_size(legacy_size):
+        raise LeaderboardError(
+            "entry records no model file size: file.size_bytes is %r "
+            "and memory.file_size_bytes is %r; a positive byte count "
+            "must be present in one of them" % (size, legacy_size))
+
+
 def validate_new_entry(data: dict, entry: dict) -> None:
     """Fail-closed validation for the formal leaderboard write path.
 
     Runs BEFORE any mutation and raises LeaderboardError on the first
-    problem; a missing field never counts as a match. Three layers:
+    problem; a missing field never counts as a match. Four layers:
 
+    0. File identity: file.sha256 must be recorded, and a positive
+       model file size must be present in file.size_bytes or in the
+       schema-1 memory.file_size_bytes copy (_validate_entry_file,
+       shared with the quick write path).
     1. Environment: the entry must carry soc/runtime/driver and they must
        equal the board table's; os/kernel must match the table as well.
     2. Protocol: the entry must have been measured under the frozen
@@ -187,6 +224,7 @@ def validate_new_entry(data: dict, entry: dict) -> None:
        difference is rejected instead of silently overwriting the row.
     """
     _reject_quick_dataset(data, "add an entry to")
+    _validate_entry_file(entry)
     board_env = data.get("board") or {}
     entry_board = entry.get("board") or {}
     for key in ENV_KEYS:
@@ -303,6 +341,7 @@ def add_quick_entry(data: dict, entry: dict) -> dict:
             "quick entries must carry provenance.report_sha256 (the "
             "SHA-256 of the raw report file): without it the entry "
             "cannot be deduplicated or traced to its report")
+    _validate_entry_file(entry)
     entries = data.setdefault("entries", [])
     for existing in entries:
         if (existing.get("provenance") or {}).get(
