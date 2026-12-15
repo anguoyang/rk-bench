@@ -62,7 +62,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 7665073,
         "rss_delta_mb": 23.9,
         "perf_rw_kb_per_frame": 20725
       },
@@ -128,7 +127,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 3931899,
         "rss_delta_mb": 38.0,
         "perf_rw_kb_per_frame": 112663
       },
@@ -200,7 +198,6 @@
       ],
       "fallback_share_pct": 2.58,
       "memory": {
-        "file_size_bytes": 7066425,
         "rss_delta_mb": 23.3,
         "perf_rw_kb_per_frame": 41071
       },
@@ -266,7 +263,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 52340158,
         "rss_delta_mb": 110.1,
         "perf_rw_kb_per_frame": null
       },
@@ -358,7 +354,6 @@
       ],
       "fallback_share_pct": 4.05,
       "memory": {
-        "file_size_bytes": 1566716,
         "rss_delta_mb": 12.9,
         "perf_rw_kb_per_frame": 10043
       },
@@ -424,7 +419,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 4247819,
         "rss_delta_mb": 22.9,
         "perf_rw_kb_per_frame": 40019
       },
@@ -491,7 +485,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 7030857,
         "rss_delta_mb": 46.1,
         "perf_rw_kb_per_frame": 81401
       },
@@ -557,7 +550,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 16578924,
         "rss_delta_mb": 78.3,
         "perf_rw_kb_per_frame": 153648
       },
@@ -623,7 +615,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 8388664,
         "rss_delta_mb": 30.8,
         "perf_rw_kb_per_frame": 56422
       },
@@ -690,7 +681,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 16316100,
         "rss_delta_mb": 52.8,
         "perf_rw_kb_per_frame": 116920
       },
@@ -756,7 +746,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 4327755,
         "rss_delta_mb": 22.8,
         "perf_rw_kb_per_frame": 36275
       },
@@ -823,7 +812,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 7658879,
         "rss_delta_mb": 44.8,
         "perf_rw_kb_per_frame": 72132
       },
@@ -889,7 +877,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 8565315,
         "rss_delta_mb": 47.6,
         "perf_rw_kb_per_frame": 81889
       },
@@ -955,7 +942,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 7607177,
         "rss_delta_mb": 47.4,
         "perf_rw_kb_per_frame": 74336
       },
@@ -1022,7 +1008,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 25644467,
         "rss_delta_mb": 112.1,
         "perf_rw_kb_per_frame": 172510
       },
@@ -1089,7 +1074,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 8304755,
         "rss_delta_mb": 50.7,
         "perf_rw_kb_per_frame": 90603
       },
@@ -1157,7 +1141,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 17910014,
         "rss_delta_mb": 91.6,
         "perf_rw_kb_per_frame": 134110
       },
@@ -1225,7 +1208,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 5219191,
         "rss_delta_mb": 28.4,
         "perf_rw_kb_per_frame": 46991
       },
@@ -1294,7 +1276,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 13311017,
         "rss_delta_mb": 47.1,
         "perf_rw_kb_per_frame": 83796
       },
@@ -1369,7 +1350,6 @@
       ],
       "fallback_share_pct": 1.104,
       "memory": {
-        "file_size_bytes": 4166411,
         "rss_delta_mb": 16.2,
         "perf_rw_kb_per_frame": 10534
       },
@@ -1445,7 +1425,6 @@
       ],
       "fallback_share_pct": 0.632,
       "memory": {
-        "file_size_bytes": 26695768,
         "rss_delta_mb": 60.2,
         "perf_rw_kb_per_frame": null
       },
@@ -1515,7 +1494,6 @@
       "fallback_ops": [],
       "fallback_share_pct": 0.0,
       "memory": {
-        "file_size_bytes": 2631893,
         "rss_delta_mb": 54.1,
         "perf_rw_kb_per_frame": 64350
       },
@@ -1590,7 +1568,6 @@
       ],
       "fallback_share_pct": 2.613,
       "memory": {
-        "file_size_bytes": 4381395,
         "rss_delta_mb": 18.2,
         "perf_rw_kb_per_frame": 20702
       },
