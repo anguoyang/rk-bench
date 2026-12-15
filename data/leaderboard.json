@@ -1,5 +1,5 @@
 {
-  "schema": 1,
+  "schema": 2,
   "generated_at": "2026-11-07T23:31:44.001377+00:00",
   "board": {
     "soc": "rk3588",
@@ -68,7 +68,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [8.936, 8.63, 6.045]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "PP-OCRv4-Det",
@@ -127,7 +134,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [55.295, 47.864, 47.28]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "PP-OCRv4-Rec",
@@ -192,7 +206,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [22.806, 22.679, 21.738]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "ResNet50-v2",
@@ -251,7 +272,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [29.096, 25.404, 24.559]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "RetinaFace",
@@ -336,7 +364,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [6.504, 6.366, 6.427]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLO11n",
@@ -396,7 +431,14 @@
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [23.764, 31.423, 31.197]",
         "INT8 quantized with Toolkit2 2.3.2, zoo recipe (mean 0 / std 255), calibrated on the RKNN Model Zoo COCO subset of 20 images (coco_subset_20.txt, COCO val2017)"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLO11n",
@@ -455,7 +497,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [43.992, 43.672, 43.62]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv10s",
@@ -514,7 +563,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [88.088, 88.048, 88.145]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv5s",
@@ -574,7 +630,14 @@
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [19.925, 20.523, 24.471]",
         "INT8 quantized with Toolkit2 2.3.2, zoo recipe (mean 0 / std 255), calibrated on the RKNN Model Zoo COCO subset of 20 images (coco_subset_20.txt, COCO val2017)"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv5s",
@@ -633,7 +696,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [37.675, 37.996, 37.805]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv8n",
@@ -693,7 +763,14 @@
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [19.102, 19.46, 19.173]",
         "INT8 quantized with Toolkit2 2.3.2, zoo recipe (mean 0 / std 255), calibrated on the RKNN Model Zoo COCO subset of 20 images (coco_subset_20.txt, COCO val2017)"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv8n-obb",
@@ -752,7 +829,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [37.649, 37.681, 37.52]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv8n-pose",
@@ -811,7 +895,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [51.225, 44.132, 49.735]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv8n",
@@ -870,7 +961,15 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [38.05, 37.498, 37.401]"
-      ]
+      ],
+      "status": "measured",
+      "tool_version": "0.1.0",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "examples/bench-report-yolov8n-rk3588.json",
+        "report_sha256": "3f10073c4ade17803149fb4cb5cd335367d6b5da366924f7138fe513494e1051"
+      }
     },
     {
       "model": "YOLOv8s-seg",
@@ -929,7 +1028,14 @@
       },
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [104.42, 114.272, 104.535]"
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv8n-seg",
@@ -990,7 +1096,14 @@
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [46.432, 49.245, 46.738]",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; official yolov8_seg ONNX and FP recipe, mean 0 / std 255; no quantization."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "PP-YOLOE-s",
@@ -1051,7 +1164,14 @@
       "notes": [
         "aggregated from 3 independent sessions; session p50 (ms): [67.626, 67.862, 67.706]",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; official ppyoloe_s ONNX and FP recipe, mean 0 / std 255; no quantization."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv8n-pose",
@@ -1113,7 +1233,14 @@
         "aggregated from 3 independent sessions; session p50 (ms): [31.909, 31.643, 25.185]",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; official yolov8_pose two-step hybrid INT8 recipe, proposal=False and the three Zoo custom_hybrid ranges retained as FP16 (not entirely INT8).",
         "Quantized with mean 0 / std 255 and the official RKNN Model Zoo datasets/COCO/coco_subset_20.txt: 20 COCO val2017 images, filenames and order verified; no accuracy claim."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "YOLOv8s-seg",
@@ -1175,7 +1302,14 @@
         "aggregated from 3 independent sessions; session p50 (ms): [43.731, 43.836, 44.063]",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; official yolov8_seg INT8 recipe, mean 0 / std 255.",
         "Calibration: official RKNN Model Zoo datasets/COCO/coco_subset_20.txt, 20 COCO val2017 images, filenames and order verified; no accuracy claim."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "MobileNetV2",
@@ -1244,7 +1378,14 @@
         "session verdicts differed: ['MIXED', 'NPU_ONLY', 'MIXED']; the worst is reported",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; zoo mobilenet recipe, ImageNet mean/std in 255 space.",
         "Calibration: official RKNN Model Zoo datasets/COCO/coco_subset_20.txt, 20 COCO val2017 images, filenames and order verified; no accuracy claim."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "ResNet50-v2",
@@ -1313,7 +1454,14 @@
         "session verdicts differed: ['MIXED', 'NPU_ONLY', 'NPU_ONLY']; the worst is reported",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; zoo resnet recipe, ImageNet mean/std in 255 space.",
         "Calibration: official RKNN Model Zoo datasets/COCO/coco_subset_20.txt, 20 COCO val2017 images, filenames and order verified; no accuracy claim."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "PP-OCRv4-Det",
@@ -1375,7 +1523,14 @@
         "aggregated from 3 independent sessions; session p50 (ms): [38.27, 31.386, 30.046]",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; zoo ppocr_det recipe (INT8 by default), mean 123.675/116.28/103.53, std 58.395/57.12/57.375.",
         "Calibration: official RKNN Model Zoo datasets/COCO/coco_subset_20.txt, 20 COCO val2017 images, filenames and order verified; no accuracy claim."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     },
     {
       "model": "PP-OCRv4-Rec",
@@ -1443,7 +1598,14 @@
         "aggregated from 3 independent sessions; session p50 (ms): [13.985, 14.163, 14.337]",
         "Converted on x86_64 with rknn-toolkit2 2.3.2; zoo ppocr_rec recipe ships FP only (no mean/std); this INT8 build keeps the same no-normalization config and is not an official zoo INT8 recipe.",
         "Calibration: official RKNN Model Zoo datasets/COCO/coco_subset_20.txt, 20 COCO val2017 images, filenames and order verified; no accuracy claim."
-      ]
+      ],
+      "status": "measured",
+      "provenance": {
+        "origin": "first_party",
+        "submitter": "",
+        "evidence_url": "",
+        "report_sha256": ""
+      }
     }
   ]
 }

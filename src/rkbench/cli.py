@@ -57,6 +57,16 @@ def main(argv=None) -> int:
     add_p = sub.add_parser("add", help="add a bench report to a leaderboard")
     add_p.add_argument("report")
     add_p.add_argument("--into", required=True, help="leaderboard.json path")
+    add_p.add_argument("--origin", default="first_party",
+                       choices=["first_party", "third_party"],
+                       help="who measured this report (default: first_party, "
+                            "i.e. measured by the maintainers; use third_party "
+                            "for externally submitted reports)")
+    add_p.add_argument("--submitter", default="",
+                       help="name/handle of an external submitter")
+    add_p.add_argument("--evidence-url", default="",
+                       help="link to the submission (issue/PR) this report "
+                            "came from, stored in the entry's provenance")
 
     table_p = sub.add_parser("table", help="render tables from a leaderboard")
     table_p.add_argument("--from", dest="source", required=True)
@@ -210,7 +220,12 @@ def _cmd_add(args) -> int:
         print("rkbench: %s is not a schema-1 rkbench report" % report_path,
               file=sys.stderr)
         return 2
-    entry = entry_from_report(report)
+    import hashlib
+    provenance = {"origin": args.origin, "submitter": args.submitter,
+                  "evidence_url": args.evidence_url,
+                  "report_sha256": hashlib.sha256(
+                      report_path.read_bytes()).hexdigest()}
+    entry = entry_from_report(report, provenance=provenance)
     into = Path(args.into)
     try:
         if into.is_file():

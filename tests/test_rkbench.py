@@ -13,7 +13,8 @@ from rkbench.cli import main  # noqa: E402
 from rkbench.leaderboard import (LeaderboardError, add_entry,  # noqa: E402
                                  TABLE_HEADERS_ZH,
                                  empty_leaderboard, entry_from_report,
-                                 render_table, update_readme)
+                                 load_leaderboard, render_table,
+                                 update_readme)
 from rkbench.perf_parse import judge, latency_stats, parse_perf_detail  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "perf_detail_yolov8n.txt"
@@ -292,6 +293,113 @@ class LeaderboardTests(unittest.TestCase):
             text = readme.read_text(encoding="utf-8")
             self.assertIn("YOLOv8n", text)
             self.assertNotIn("\nold\n", text)
+
+
+class Schema2Tests(unittest.TestCase):
+    def test_schema2_loadable_schema1_still_ok_schema3_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for schema, ok in ((1, True), (2, True), (3, False)):
+                path = Path(tmp) / ("lb%d.json" % schema)
+                path.write_text(json.dumps(
+                    {"schema": schema, "generated_at": "t", "board": {},
+                     "entries": []}), encoding="utf-8")
+                if ok:
+                    self.assertEqual(load_leaderboard(path)["schema"], schema)
+                else:
+                    with self.assertRaises(LeaderboardError):
+                        load_leaderboard(path)
+
+    def test_backfill_preserves_rendered_table(self):
+        data = empty_leaderboard(sample_report()["board"])
+        add_entry(data, entry_from_report(sample_report()))
+        int8 = sample_report()
+        int8["model"]["precision"] = "INT8"
+        add_entry(data, entry_from_report(int8))
+        before = render_table(data)
+        # Simulate the one-off schema-2 backfill: new keys only, no
+        # existing value touched.
+        data["schema"] = 2
+        for entry in data["entries"]:
+            entry["status"] = "measured"
+            entry["provenance"] = {"origin": "first_party", "submitter": "",
+                                   "evidence_url": "", "report_sha256": ""}
+            entry["tool_version"] = "0.1.0"
+        self.assertEqual(render_table(data), before)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "leaderboard.json"
+            path.write_text(json.dumps(data), encoding="utf-8")
+            self.assertEqual(load_leaderboard(path)["schema"], 2)
+
+    def test_entry_dedups_memory_and_stamps_schema2_fields(self):
+        entry = entry_from_report(sample_report())
+        self.assertNotIn("file_size_bytes", entry["memory"])
+        self.assertEqual(entry["file"]["size_bytes"], 6400000)
+        self.assertEqual(entry["status"], "measured")
+        self.assertEqual(entry["thresholds"],
+                         {"cpu_heavy_pct": 20.0, "npu_only_fallback_pct": 1.0,
+                          "single_op_us": 100})
+        self.assertEqual(entry["provenance"]["origin"], "first_party")
+        self.assertEqual(entry["tool_version"], "0.1.0")
+        # The size column now comes from file.size_bytes.
+        data = empty_leaderboard(sample_report()["board"])
+        add_entry(data, entry)
+        self.assertIn("6.1", render_table(data))
+
+    def test_render_falls_back_to_memory_size_for_schema1_entries(self):
+        entry = entry_from_report(sample_report())
+        entry["file"]["size_bytes"] = None
+        entry["memory"]["file_size_bytes"] = 6400000
+        data = empty_leaderboard(sample_report()["board"])
+        add_entry(data, entry)
+        self.assertIn("6.1", render_table(data))
+
+    def test_add_external_report_marks_third_party(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            report = tmp / "ext.json"
+            report.write_text(json.dumps(sample_report()), encoding="utf-8")
+            board = tmp / "leaderboard.json"
+            code = main(["add", str(report), "--into", str(board),
+                         "--origin", "third_party", "--submitter", "alice",
+                         "--evidence-url", "https://example.invalid/i/1"])
+            self.assertEqual(code, 0)
+            data = json.loads(board.read_text(encoding="utf-8"))
+            self.assertEqual(data["schema"], 2)
+            prov = data["entries"][0]["provenance"]
+            self.assertEqual(prov["origin"], "third_party")
+            self.assertEqual(prov["submitter"], "alice")
+            self.assertEqual(prov["evidence_url"],
+                             "https://example.invalid/i/1")
+            self.assertEqual(prov["report_sha256"], hashlib.sha256(
+                report.read_bytes()).hexdigest())
+
+    def test_protocol_mismatch_warns_but_still_adds(self):
+        import contextlib
+        import io
+        base = sample_report()
+        base["protocol"] = {"warmup": 10, "runs": 50, "sessions": 3,
+                            "timer": "PERF_RUN"}
+        data = empty_leaderboard(base["board"])
+        add_entry(data, entry_from_report(base))
+        other = sample_report()
+        other["model"]["display_name"] = "OtherNet"
+        other["protocol"] = {"warmup": 10, "runs": 50, "sessions": 1,
+                             "timer": "PERF_RUN"}
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            add_entry(data, entry_from_report(other))
+        self.assertEqual(len(data["entries"]), 2)
+        self.assertIn("protocol mismatch", err.getvalue())
+        self.assertIn("sessions", err.getvalue())
+        # A matching protocol stays silent.
+        third = sample_report()
+        third["model"]["display_name"] = "ThirdNet"
+        third["protocol"] = dict(base["protocol"])
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            add_entry(data, entry_from_report(third))
+        self.assertEqual(err.getvalue(), "")
 
 
 class CliTests(unittest.TestCase):

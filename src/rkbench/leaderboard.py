@@ -1,19 +1,25 @@
 """Leaderboard data: the single source of truth and its rendering.
 
-data/leaderboard.json (schema 1) is the only place benchmark numbers live.
-README tables and docs/LEADERBOARD.md are generated from it; nobody edits
-numbers by hand. Entries may only be added when the board environment
-(SoC, runtime, driver) matches the board the leaderboard belongs to, so a
-table never mixes incomparable measurements.
+data/leaderboard.json (schema 2; schema 1 files remain readable) is the
+only place benchmark numbers live. README tables and docs/LEADERBOARD.md
+are generated from it; nobody edits numbers by hand. Entries may only be
+added when the board environment (SoC, runtime, driver) matches the board
+the leaderboard belongs to, so a table never mixes incomparable
+measurements. Schema 2 adds per-entry status/provenance/thresholds so a
+published row can be traced back to who measured it and from what report;
+the rendered tables are unchanged.
 """
 
 import json
+import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .bench import input_shape_of, normalize_soc_model
+from .bench import THRESHOLDS, input_shape_of, normalize_soc_model
 
 ENV_KEYS = ("soc", "runtime", "driver")
+PROTOCOL_KEYS = ("sessions", "timer")
+SUPPORTED_SCHEMAS = (1, 2)
 
 
 class LeaderboardError(Exception):
@@ -21,7 +27,7 @@ class LeaderboardError(Exception):
 
 
 def empty_leaderboard(board: dict) -> dict:
-    return {"schema": 1,
+    return {"schema": 2,
             "generated_at": datetime.now(timezone.utc).isoformat(),
             "board": {k: board.get(k) for k in
                       ("soc", "board_label", "os", "kernel", "soc_model",
@@ -29,13 +35,24 @@ def empty_leaderboard(board: dict) -> dict:
             "entries": []}
 
 
-def entry_from_report(report: dict) -> dict:
+def entry_from_report(report: dict, provenance: dict = None) -> dict:
     model = report["model"]
     latency = report["latency_ms"]
     board = dict(report["board"])
     board["soc_model"] = normalize_soc_model(board.get("soc"),
                                              board.get("soc_model"))
-    return {
+    # memory.file_size_bytes duplicates file.size_bytes; schema 2 entries
+    # no longer carry it (render_table reads file.size_bytes, with a
+    # fallback for schema-1 entries that only have the memory copy).
+    memory = {k: v for k, v in (report.get("memory") or {}).items()
+              if k != "file_size_bytes"}
+    prov = {"origin": "first_party", "submitter": "",
+            "evidence_url": "", "report_sha256": ""}
+    if provenance:
+        for key, value in provenance.items():
+            if value is not None:
+                prov[key] = value
+    entry = {
         "model": model["display_name"],
         "task": model["task"],
         "variant": model["variant"],
@@ -52,9 +69,15 @@ def entry_from_report(report: dict) -> dict:
         "verdict": report["verdict"],
         "fallback_ops": report["fallback_ops"],
         "fallback_share_pct": report["fallback_share_pct"],
-        "memory": report["memory"],
+        "memory": memory,
         "notes": report["notes"],
+        "status": "measured" if latency.get("p50") is not None else "failed",
+        "provenance": prov,
+        "thresholds": dict(report.get("thresholds") or THRESHOLDS),
     }
+    if report.get("tool_version"):
+        entry["tool_version"] = report["tool_version"]
+    return entry
 
 
 def check_env_compatible(board_env: dict, entry: dict) -> None:
@@ -69,6 +92,38 @@ def check_env_compatible(board_env: dict, entry: dict) -> None:
                 "instead of mixing environments" % (key, expected, actual))
 
 
+def check_protocol_compatible(entries: list, entry: dict) -> None:
+    """Warn (never block, never stay silent) when an entry was measured
+    under a different protocol than the rows already on the board.
+
+    Latency numbers are only comparable within one frozen protocol, so a
+    mismatch on sessions/timer must be visible at add time instead of
+    quietly mixing incomparable rows. The baseline is the first existing
+    row that is not the row being replaced.
+    """
+    def identity(e):
+        return (e.get("model"), e.get("variant", ""), e.get("precision", ""))
+
+    baseline = None
+    for existing in entries:
+        if identity(existing) != identity(entry):
+            baseline = existing
+            break
+    if baseline is None:
+        return
+    base_protocol = baseline.get("protocol") or {}
+    new_protocol = entry.get("protocol") or {}
+    for key in PROTOCOL_KEYS:
+        expected = base_protocol.get(key)
+        actual = new_protocol.get(key)
+        if expected is not None and actual is not None and expected != actual:
+            print("rkbench: warning: protocol mismatch on %s: leaderboard "
+                  "baseline is %r but this report used %r; the row is "
+                  "added, but its numbers are not comparable with the "
+                  "existing rows" % (key, expected, actual),
+                  file=sys.stderr)
+
+
 def add_entry(data: dict, entry: dict) -> dict:
     """Insert or replace the entry for the same model+variant+precision.
 
@@ -77,6 +132,7 @@ def add_entry(data: dict, entry: dict) -> dict:
     """
     check_env_compatible(data.get("board") or {}, entry)
     entries = data.setdefault("entries", [])
+    check_protocol_compatible(entries, entry)
     for i, existing in enumerate(entries):
         if (existing["model"] == entry["model"]
                 and existing.get("variant", "") == entry.get("variant", "")
@@ -94,8 +150,10 @@ def load_leaderboard(path: Path) -> dict:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise LeaderboardError("cannot read leaderboard %s: %s" % (path, error))
-    if data.get("schema") != 1 or not isinstance(data.get("entries"), list):
-        raise LeaderboardError("%s is not a schema-1 leaderboard" % path)
+    if (data.get("schema") not in SUPPORTED_SCHEMAS
+            or not isinstance(data.get("entries"), list)):
+        raise LeaderboardError(
+            "%s is not a schema-1/2 leaderboard" % path)
     return data
 
 
@@ -139,8 +197,13 @@ def render_table(data: dict, headers=TABLE_HEADERS_EN) -> str:
         memory = e.get("memory") or {}
         fallback = e.get("fallback_share_pct")
         size_mb = None
-        if memory.get("file_size_bytes"):
-            size_mb = round(memory["file_size_bytes"] / 1048576.0, 2)
+        # Schema 2: the model size lives in file.size_bytes. Schema-1
+        # entries may only have the memory copy, so fall back to it.
+        size_bytes = (e.get("file") or {}).get("size_bytes")
+        if not size_bytes:
+            size_bytes = memory.get("file_size_bytes")
+        if size_bytes:
+            size_mb = round(size_bytes / 1048576.0, 2)
         lines.append(
             "| {model} | {task} | {shape} | {prec} | {p50} | {p95} | {fps} | {verdict} | {fb} | {rss} | {size} |".format(
                 model=e["model"] + ((" " + e["variant"]) if e.get("variant") else ""),

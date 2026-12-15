@@ -159,6 +159,7 @@ def _empty_report(path: Path, meta: dict) -> dict:
                   "os": None, "kernel": None, "soc_model": None,
                   "driver": None, "runtime": None, "loadavg": None},
         "protocol": dict(PROTOCOL),
+        "thresholds": dict(THRESHOLDS),
         "inputs": [], "outputs": [],
         "latency_ms": {"p50": None, "p95": None, "mean": None,
                        "min": None, "max": None},
