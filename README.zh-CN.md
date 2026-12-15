@@ -79,6 +79,8 @@ Board: rk3588 (Rockchip RK3588) · runtime 2.3.2 · driver 0.9.8
 
 [data/leaderboard.json](data/leaderboard.json)
 
+每条 entry 还带 `status` 与 `provenance`（谁测的、来源 issue、原始报告的 SHA-256）。如实说明：早期 23 条中有 22 条的原始报告未在仓内存档，其 `evidence_url` / `report_sha256` 留空；此后新增条目一律带报告哈希。
+
 ## 测量口径
 
 - 板卡：RK3588（Ubuntu 22.04 / 内核 6.1.118），rknpu 驱动 0.9.8，librknnrt 2.3.2。

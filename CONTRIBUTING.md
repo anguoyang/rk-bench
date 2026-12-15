@@ -18,6 +18,20 @@ rk-bench grows by measured reports, not by opinions. Three ways to help:
    `rkbench add`. A report whose SoC, runtime or driver differs from an
    existing board table starts a new board table instead of mixing in.
 
+### Provenance labelling (schema 2)
+
+Every merged entry carries `status` and a `provenance` block
+(`origin`, `submitter`, `evidence_url`, `report_sha256`):
+
+- Reports measured by the project itself are labelled
+  `origin: "first_party"`.
+- Third-party reports submitted through a bench-report issue must be
+  merged with `origin: "third_party"`, with `submitter` set to the
+  reporter's GitHub handle and `evidence_url` set to the issue link.
+- Attach the raw single-run report JSON to the issue: the maintainer
+  records its SHA-256 as `report_sha256` when merging, so every number
+  can be traced back to the exact report file it came from.
+
 Only public models are accepted (official model-zoo models or public
 conversions of public ONNX models). Please name the source.
 

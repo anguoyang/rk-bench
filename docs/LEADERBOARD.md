@@ -3,6 +3,8 @@
 Measured with rk-bench under one frozen protocol (warmup 10 + 50 runs,
 PERF_RUN hardware timing, zero inputs). Generated from
 `data/leaderboard.json` — do not edit numbers here by hand.
+Data freshness is per entry: judge it by each row's `measured_at`,
+not by the date of this file.
 
 Board: rk3588 (Rockchip RK3588) · runtime 2.3.2 · driver 0.9.8
 

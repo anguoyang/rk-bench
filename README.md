@@ -79,6 +79,7 @@ Board: rk3588 (Rockchip RK3588) · runtime 2.3.2 · driver 0.9.8
 
 Full table with method notes: [docs/LEADERBOARD.md](docs/LEADERBOARD.md).
 Raw data (the single source of truth): [data/leaderboard.json](data/leaderboard.json).
+Each entry also carries `status` and a `provenance` block (who measured it, the source issue, and the SHA-256 of the raw report). Honest gap: of the 23 early entries, 22 predate in-repo report archival, so their `evidence_url` / `report_sha256` are empty; every entry merged from now on must carry its report hash.
 
 [中文说明](README.zh-CN.md)
 
